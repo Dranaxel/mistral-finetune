@@ -17,6 +17,7 @@ from finetune.checkpointing import Checkpointer
 from finetune.data.data_loader import build_data_loader
 from finetune.distributed import (
     BACKEND,
+    _has_launcher_env,
     avg_aggregate,
     get_rank,
     get_world_size,
@@ -73,10 +74,10 @@ def _train(
     # 1. Initial setup and checks
     set_random_seed(args.seed)
 
-    # Init NCCL
-    if "LOCAL_RANK" in os.environ:
+    # Init distributed (supports torchrun/NCCL, mpirun/MPI, or gloo)
+    if _has_launcher_env():
         set_device()
-        logger.info("Going to init comms...")
+        logger.info(f"Going to init comms with backend={BACKEND}...")
 
         dist.init_process_group(backend=BACKEND)
     else:
